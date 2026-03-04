@@ -1,0 +1,529 @@
+http://msdn.microsoft.com/en-us/library/ms177416(SQL.90).aspx
+
+Important Points
+DBCC DROPCLEANBUFFERS
+dbcc freeproccache
+1) Global temporary procedures are dropped at the end of the last session using the procedure
+2) we can force the stored procedure to execute with recompile option
+3) select @@NESTLEVEL (To identify the nesting levels of stored procedure) Maximum upto 32 levels stored procedures can be nested.
+4) Triggers can be nested upto 32 levels.
+5) Functions can be used as user defined datatypes in create table but procedures cannot be used in the same manner.
+6) We can use the sp_procoption system stored procedure to mark the stored procedure to automatic execution when the SQL Server will start. 
+7) The READPAST lock hint applies only to transactions operating at READ COMMITTED isolation and will read only past row-level locks. Applies only to the SELECT statement.
+8) TRUNCATE TABLE removes the data by deallocating the data pages used to store the table's data, and only the page deallocations are recorded in the transaction log.
+9) EXEC master..xp_cmdshell "net send 172.16.11.59 'Hello'"
+
+10) The process of refining tables, keys, columns, and relationships to create an efficient database is called normalization.
+
+1NF: Eliminate Repeating Groups in individual tables. (Create Primary Key)
+2NF: Create separate tables for sets of values that apply to multiple records. (Relate these tables with Foreign Key)
+In 2NF all the records in a row should be uniquely identified with Primary Key.
+3NF:  Eliminate fields that do not depend on the key.
+4NF: A table is in 4NF if it is in BCNF and if it has no multi-valued dependencies.
+
+11) There can be only one Rule that can be associated to a column. But there can be more than one CHECK contstaint that can be associated to a column of a table.
+12) RULE should be created separately. But Check contraint forms part of Create Table statement.
+13) sysusers - Contains one row for each Microsoft® Windows user, Windows group, Microsoft SQL Server™ user, or SQL Server role in the database.
+syslogins - Contains one row for each login account.
+14) Steps involved in execution of Query 
+	1) Syntax checking 2) Parsing 3) Execution plan
+
+15) To set permissions following three key words are used.
+	1) Grant 2) Deny 3)Revoke
+
+New Data Types in 2005
+varchar(max), nvarchar(max), and varbinary(max) , XML
+
+Diff Between Cast and Convert
+1) Patterns can be specified with convert function
+
+Rowset Functions 
+ Return an object that can be used like table references in an SQL statement.
+ 
+Aggregate Functions 
+ Operate on a collection of values but return a single, summarizing value. 
+ 
+Ranking Functions 
+ Return a ranking value for each row in a partition. 
+ 
+Scalar Functions (Described below)
+ Operate on a single value and then return a single value. Scalar functions can be used wherever an expression is valid.
+ 
+Save Point: To specify upto which point a transaction can be committed or rolled back
+Syntax: save tran savepoint_name  @savepoint_variable 
+
+
+17)SAVE TRANSACTION is not supported in distributed transactions started either explicitly with BEGIN DISTRIBUTED TRANSACTION or escalated from a local transaction
+
+
+XML:
+exec sp_xml_preparedocument @idoc output,@doc (This is XML string)
+
+idoc 
+Is the document handle of the internal representation of an XML document. The internal representation of an XML document is created by calling sp_xml_preparedocument.
+ 
+SELECT    *
+FROM       OPENXML (@idoc, '/ROOT/Customer',1)
+            WITH (CustomerID  varchar(10),
+                  ContactName varchar(20))
+
+EXEC sp_xml_removedocument @idoc
+
+18) To Know abt Pivot and Unpivot
+
+19) Using Cross Joins
+A cross join that does not have a WHERE clause produces the Cartesian product of the tables involved in the join. The size of a Cartesian product result set is the number of rows in the first table multiplied by the number of rows in the second table. This is an example of a Transact-SQL cross join:
+
+USE pubs
+SELECT au_fname, au_lname, pub_name
+FROM authors CROSS JOIN publishers 
+ORDER BY au_lname DESC
+The result set contains 184 rows (authors has 23 rows and publishers has 8; 23 multiplied by 8 equals 184).
+
+However, if a WHERE clause is added, the cross join behaves as an inner join
+
+
+20) CTE
+USE AdventureWorks;
+GO
+WITH Sales_CTE (SalesPersonID, NumberOfOrders, MaxDate)
+AS
+(
+    SELECT SalesPersonID, COUNT(*), MAX(OrderDate)
+    FROM Sales.SalesOrderHeader
+    GROUP BY SalesPersonID
+)
+SELECT E.EmployeeID, OS.NumberOfOrders, OS.MaxDate,
+    E.ManagerID, OM.NumberOfOrders, OM.MaxDate
+FROM HumanResources.Employee AS E
+    JOIN Sales_CTE AS OS
+    ON E.EmployeeID = OS.SalesPersonID
+    LEFT OUTER JOIN Sales_CTE AS OM
+    ON E.ManagerID = OM.SalesPersonID
+ORDER BY E.EmployeeID;
+GO
+
+
+Diff Between Exec and Sp_executesql 
+1) In Sp_executesql we can specify the output format but this can not be done with EXEC inside the stored procedure
+2) To built Security 
+sp_executesql [ @stmt = ] stmt
+[ 
+    {, [@params=] N'@parameter_name data_type [ OUT | OUTPUT ][,...n]' } 
+     {, [ @param1 = ] 'value1' [ ,...n ] }
+]
+
+
+Without deallocating the cursor how can we deallocate the cursor?
+To initialize other cursor with diff name ( so that the memory which was used for previous cursor can be used now)
+
+21) DBCC INDEXDEFRAG
+
+22) Importance of fill factor is used to reduce the page splits hence to improve the performace
+
+23) to add messages (sp_addmessage use this procedure) and access the same using sys.messages
+24) Drop message is used to remove the messages (sp_dropmessage)
+
+Severity levels from 0 through 18 can be specified by any user. Severity levels from 19 through 25 can only be specified by members of the sysadmin fixed server role or users with ALTER TRACE permissions. For severity levels from 19 through 25, the WITH LOG option is required.
+
+25) Hash join gives best performance when two more join tables are joined and at-least one of them have no index or is not sorted
+
+Two New Isolation Levels in sql 2005
+1) READ_COMMITED_SNAPSHOT (It will take values from tempdb and displays the latest values once the first session is commited. It will display old values when previous session transaction is neither commited or rolled back)
+2) SET TRANSACTION ISOLATION LEVEL SNAPSHOT  (with this isolation level always the values that were at the time of the snapshot will be shown irrespective of whether the previous session transaction is commited or rolled back)
+USE MASTER
+GO
+CREATE DATABASE TEST
+GO
+USE TEST
+GO
+/************************************************************************
+Set the Read committed snapshot option ON
+*************************************************************************/
+ALTER DATABASE TEST SET READ_COMMITTED_SNAPSHOT ON;
+GO
+/************************************************************************
+Set the Allow Snapshot Isolation option ON
+*************************************************************************/
+ALTER DATABASE TEST SET ALLOW_SNAPSHOT_ISOLATION ON;
+GO
+
+/************************************************************************
+Now, let’s make sure that we have the right settings:
+*************************************************************************/
+select is_read_committed_snapshot_on, snapshot_isolation_state, snapshot_isolation_state_desc
+from sys.databases
+where name = ‘TEST’
+
+
+
+Important
+
+Read Uncommited: Specifies that statements can read rows that have been modified by other transactions but not yet committed.
+Transactions running at the READ UNCOMMITTED level do not issue shared locks to prevent other transactions from modifying data read by the current transaction. UNCOMMITTED transactions are also not blocked by exclusive locks that would prevent the current transaction from reading rows that have been modified but not committed by other transactions.
+
+READ COMMITTED:Specifies that statements cannot read data that has been modified but not committed by other transactions. This prevents dirty reads.
+Data can be changed by other transactions between individual statements within the current transaction, resulting in nonrepeatable reads or phantom data. This option is the SQL Server default.
+
+If READ_COMMITTED_SNAPSHOT is set to OFF (the default), the Database Engine uses shared locks to prevent other transactions from modifying rows while the current transaction is running a read operation. The shared locks also block the statement from reading rows modified by other transactions until the other transaction is completed. The shared lock type determines when it will be released. Row locks are released before the next row is processed. Page locks are released when the next page is read, and table locks are released when the statement finishes.
+
+REPEATABLE READ
+Specifies that statements cannot read data that has been modified but not yet committed by other transactions and that no other transactions can modify data that has been read by the current transaction until the current transaction completes.
+
+Shared locks are placed on all data read by each statement in the transaction and are held until the transaction completes. 
+
+SERIALIZABLE
+Specifies the following:
+
+Statements cannot read data that has been modified but not yet committed by other transactions.
+
+No other transactions can modify data that has been read by the current transaction until the current transaction completes.
+
+Other transactions cannot insert new rows with key values that would fall in the range of keys read by any statements in the current transaction until the current transaction completes.
+
+sp_bindsession
+
+
+
+26) When a clustered index is created on a table and if we enforce a primary key on the table an nonclustered, unique index gets created automatically
+
+27) create trigger trig_name 
+on t1
+for insert
+as
+begin
+	select * from t1
+end
+
+28) sp_password, sp_changes_users_login
+
+
+29) A new concept called schema is introduced in 2005.
+Users gets associcated to a schema
+30) HTTP Endpoints
+31)Dedicated Administrator connection
+32) Database mail
+33) Online Indexing. (This is useful at the time of rebulilding the indexes the existing ones can be used for querying)
+34) Transparent Client Redirect
+
+
+35) Sand Boxes in sql 2005
+Sandbox is a safe place for running semi-trusted programs or scripts, often originating from a third party.
+
+Safe Access sandbox
+This will be the favorite setting of DBA's if they are every compelled to run CLR – Safe access. Safe means you have only access to in-proc data access functionalities. So you can create stored procedures, triggers, functions, data types, triggers etc. But you can not access memory, disk, create files etc. In short you can not hang the SQL Server.
+
+External access sandbox
+In external access you can use some real cool features of .NET like accessing file systems outside the box, you can leverage you classes etc. But here you are not allowed to play around with threading , memory allocation etc.
+
+Unsafe access sand box
+In Unsafe access you have access to memory management, threading etc. So here
+developers can write unreliable and unsafe code which destabilizes SQL Server. In the first two access levels of sand box its difficult to write unreliable and unsafe code.
+
+36) Typical Example for Many to Many ER Relationship
+One employee may have various skill sets like Sql,oracle etc. Similarly one Skill may have many employees.
+
+37) There are eight data pages in an Extent. Extent is basic unit of stoage in data base perspective.
+
+38) A page consists of 1) A page header 2) Data Row 3) Row Pointers or row Offset.
+
+39) Collation : It refers to set of Rules that determines how the data is stored and compared.
+
+40) DDL, DML , DCL (Commit/Rollback)
+
+41) COMPUTE key word will display sub totals for each groups.
+
+42) Error_number(), Error_severity(),error_state(),error_message()
+
+43) row_number(),rank(),dense_rank(),NTILE()
+
+44) Diff between User defined Functions and Stored Procedures
+	1) UDF can be executed using select statements while SP's are not
+	2) UDF cannot be used in XML FOr whereas SP can
+	3) UDF doesnot return output parameter but sp's does
+	4) UDF stops executing if it encouters error but sp's ignores and moves to next statement
+	5) UDF cannot make permanent changes to server environments where Sp's can do so.
+
+45) SQL Server can control .NET framework by "Host Control" mechanism provided by MS .Net framework 2.0
+
+46) Sql Server uses "non Preemptive" threading model. In this model every thread gives control to next thread.
+
+47) Diff between Dataset.clone and dataset.copy
+
+48) ADF and ACF Xml files are the two XML files that are needed for notification services.
+
+49) DTD (Document Type Definitions: this to specify whether any node in the XML should have values and the data type also)
+
+50) All datas which need not be parsed in a XML should be put in CDATA
+
+51) Maximum data size of XML datatype is 2GB and it is stored using varbinary
+
+52) Primary XML Indexes and Secondary XML indexes.
+Create statement: Create primary XML INdex index_name table_name(column name) Note: This column name should be of XML data type.
+
+53) Secondary XML indexes are built on document attributes.
+
+54) Use FOR XML clause to return an output in XML form.
+select * from emp (nolock) for xml auto
+
+55) To get the XMLschema
+	Ans: select * from emp for xml auto, xmlschema
+
+56) Diff between BCP and bulk insert.
+	BCP: is command line utility where BULK insert runs in the same process of SQL server.
+	we can use begin tran and commit tran for bulk inserts
+
+57) Primary Ways to store OLAP Data
+	1) MOLAP (Multidimensional OLAP)
+	2) ROLAP (Relational OLAP)
+	3) HOLAP (Hybrid OLAP)
+
+Integration Services
+58) DTP (Data Transformation Pipeline)
+    DTR (Data Transformation Runtime)
+
+Replication
+59) Publlisher : The server which has the data (Source server from where replication takes place)
+    Distributor: It acts as a bridge between publisher and Subscriber. (It can support multiple publisher and subscriber)
+    Subscriber: it is the end source or final destination where data will be transmitted from the source
+
+60) Types of Replication
+	Snapshot Replication
+	Merge Replication
+	Transactional Replication
+
+Read only datas are best suited for snap shot replication
+
+Reporting Services
+
+Important: Reports are stored in XML format. These Formats are in RDL (Report Design Layout Format). Entire RDL format is stored in Report service Data base.
+
+61) To know the statistics of an index run the following DBCC command
+dbcc showcontig (object_id(tablename),indexid)
+DBCC -- Database Consistency Checker
+
+62) DBCC Show_statistics (tablename, constraintname)
+63) 1 Page equals to 8096 Bytes
+64) DBCC DBREINDEX(table name)
+65) To remove Fragmented Spaces use "Update Statistics" command or execute the system stored Procedure "Sp_updatestats"
+66) DBCC INDEXFRAG -- This will do fragmentation of only the leaf Nodes.
+
+67) SAVE TRAN 
+68) Set Implicit_transactions On
+69) Four Major problems will occur if we dont use proper Locking Stratergies
+	1) Dirty Reads
+	2) Phantom Reads
+	3) Unrepeatable Reads
+	4) Lost updates
+70) Shared Locks: When shared Locks are applied the others users can read the data but they cannot modify the data that is been locked.
+71) Update Locks: When this lock is applied at a later stage it will get escalated to Exclusive Locks. But update locks allow Shared locks. This is not possile if Exclusive locks are applied on the table.
+72) Schema Locks: two types (SCh-M) and (SCH-s)
+73) Bulk Update Locks
+74) Key -Range Locks
+
+75) Read Commited: Any shared locks created using "Read Commited" will be removed from the table as soon as the SQL statements are executed. This isolation Level will avoid Dirty Reads.
+But this will not stop Phantom rows and Unrepeatable reads.
+
+
+76) To read from trace file. SELECT * FROM ::fn_trace_gettable('E:\Jagantemp\first.trc', default)
+77) within a single trigger we can mention various DML actions.
+	EX: create trigger trig_name on emp
+		after insert,update
+		as
+		begin
+			select * from emp (nolock)
+		end
+
+ 	
+78) To add a Identity column alter table emp1 add iden_tity int identity (1,1) not null
+
+79) To delete duplicate records
+begin tran
+delete A
+FROM emp1 A, ( select count(*) over (partition by empid,empname,mgrid) 'cnt1',
+				empid 'empid',empname 'empname',mgrid 'mgrid',iden_tity 'id1' from emp1 (nolock)
+			   ) B
+where a.empid = b.empid
+and	a.iden_tity > b.id1
+and	b.cnt1 > 1
+select * from emp1 (nolock)
+rollback tran
+alternatively this method can also be used
+;with cte (empid,empname,mgrid)
+as
+(
+	select empid,empname,mgrid from emp1 (nolock)
+	group by empid,empname,mgrid
+	having count (*) > 1
+)
+
+delete A
+FROM emp1 A, cte B,emp1 c
+where A.empid = b.empid
+and	  b.empid = c.empid
+and	  a.iden_tity > c.iden_tity
+
+select * from emp1 (nolock)
+rollback tran
+
+80) select empname + coalesce(lastname,empname) from emp (nolock)
+
+81) For configuring SSIS "MsDtsSrvr.ini.xml" this is used.
+
+
+82) Nested Joins:
+The nested loops join, also called nested iteration, uses one join input as the outer input table (shown as the top input in the graphical execution plan) and one as the inner (bottom) input table. The outer loop consumes the outer input table row by row. The inner loop, executed for each outer row, searches for matching rows in the inner input table. 
+
+In the simplest case, the search scans an entire table or index; this is called a naive nested loops join. If the search exploits an index, it is called an index nested loops join. If the index is built as part of the query plan (and destroyed upon completion of the query), it is called a temporary index nested loops join. All these variants are considered by the query optimizer. 
+
+A nested loops join is particularly effective if the outer input is small and the inner input is preindexed and large. In many small transactions, such as those affecting only a small set of rows, index nested loops joins are superior to both merge joins and hash joins. In large queries, however, nested loops joins are often not the optimal choice.
+
+83) Merge Join
+The merge join requires both inputs to be sorted on the merge columns, which are defined by the equality (ON) clauses of the join predicate. The query optimizer typically scans an index, if one exists on the proper set of columns, or it places a sort operator below the merge join. In rare cases, there may be multiple equality clauses, but the merge columns are taken from only some of the available equality clauses.
+
+Because each input is sorted, the Merge Join operator gets a row from each input and compares them. For example, for inner join operations, the rows are returned if they are equal. If they are not equal, the lower-value row is discarded and another row is obtained from that input. This process repeats until all rows have been processed.
+
+The merge join operation may be either a regular or a many-to-many operation. A many-to-many merge join uses a temporary table to store rows. If there are duplicate values from each input, one of the inputs will have to rewind to the start of the duplicates as each duplicate from the other input is processed.
+
+If a residual predicate is present, all rows that satisfy the merge predicate evaluate the residual predicate, and only those rows that satisfy it are returned.
+
+Merge join itself is very fast, but it can be an expensive choice if sort operations are required. However, if the data volume is large and the desired data can be obtained presorted from existing B-tree indexes, merge join is often the fastest available join algorithm.
+
+84) Hash Join
+Understanding Hash Joins
+
+The hash join has two inputs: the build input and probe input. The query optimizer assigns these roles so that the smaller of the two inputs is the build input.
+
+Hash joins are used for many types of set-matching operations: inner join; left, right, and full outer join; left and right semi-join; intersection; union; and difference. Moreover, a variant of the hash join can do duplicate removal and grouping, such as SUM(salary) GROUP BY department. These modifications use only one input for both the build and probe roles.
+
+The following sections describe different types of hash joins: in-memory hash join, grace hash join, and recursive hash join.
+
+ In-Memory Hash Join 
+The hash join first scans or computes the entire build input and then builds a hash table in memory. Each row is inserted into a hash bucket depending on the hash value computed for the hash key. If the entire build input is smaller than the available memory, all rows can be inserted into the hash table. This build phase is followed by the probe phase. The entire probe input is scanned or computed one row at a time, and for each probe row, the hash key's value is computed, the corresponding hash bucket is scanned, and the matches are produced.
+
+ Grace Hash Join 
+If the build input does not fit in memory, a hash join proceeds in several steps. This is known as a grace hash join. Each step has a build phase and probe phase. Initially, the entire build and probe inputs are consumed and partitioned (using a hash function on the hash keys) into multiple files. Using the hash function on the hash keys guarantees that any two joining records must be in the same pair of files. Therefore, the task of joining two large inputs has been reduced to multiple, but smaller, instances of the same tasks. The hash join is then applied to each pair of partitioned files.
+
+ Recursive Hash Join 
+If the build input is so large that inputs for a standard external merge would require multiple merge levels, multiple partitioning steps and multiple partitioning levels are required. If only some of the partitions are large, additional partitioning steps are used for only those specific partitions. In order to make all partitioning steps as fast as possible, large, asynchronous I/O operations are used so that a single thread can keep multiple disk drives busy.
+
+Note:  
+If the build input is only slightly larger than the available memory, elements of in-memory hash join and grace hash join are combined in a single step, producing a hybrid hash join.
+ 
+
+
+It is not always possible during optimization to determine which hash join is used. Therefore, SQL Server starts by using an in-memory hash join and gradually transitions to grace hash join, and recursive hash join, depending on the size of the build input.
+
+If the optimizer anticipates wrongly which of the two inputs is smaller and, therefore, should have been the build input, the build and probe roles are reversed dynamically. The hash join makes sure that it uses the smaller overflow file as build input. This technique is called role reversal. Role reversal occurs inside the hash join after at least one spill to the disk.
+
+Note:  
+Role reversal occurs independent of any query hints or structure. Role reversal does not display in your query plan; when it occurs, it is transparent to the user.
+ 
+
+
+ Hash Bailout 
+The term hash bailout is sometimes used to describe grace hash joins or recursive hash joins.
+
+Note:  
+Recursive hash joins or hash bailouts cause reduced performance in your server. If you see many Hash Warning events in a trace, update statistics on the columns that are being joined. 
+
+
+85) Microsoft SQL Server 2005 Database Engine uses the following mechanisms to ensure the integrity of transactions and maintain the consistency of databases when multiple users are accessing data at the same time:
+
+Locking
+Each transaction requests locks of different types on the resources, such as rows, pages, or tables, on which the transaction is dependent. The locks block other transactions from modifying the resources in a way that would cause problems for the transaction requesting the lock. Each transaction frees its locks when it no longer has a dependency on the locked resources.
+
+Row versioning
+When a row versioning-based isolation level is enabled, the Database Engine maintains versions of each row that is modified. Applications can specify that a transaction use the row versions to view data as it existed at the start of the transaction or query instead of protecting all reads with locks. By using row versioning, the chance that a read operation will block other transactions is greatly reduced.
+
+Locking and row versioning prevent users from reading uncommitted data and prevent multiple users from attempting to change the same data at the same time. Without locking or row versioning, queries executed against that data could produce unexpected results by returning data that has not yet been committed in the database.
+
+Applications can choose transaction isolation levels, which define the level of protection for the transaction from modifications made by other transactions. Table-level hints can be specified for individual Transact-SQL statements to further tailor behavior to fit the requirements of the application.
+
+86) Enabling Row Versioning-Based Isolation Levels
+
+Database administrators control the database-level settings for row versioning by using the READ_COMMITTED_SNAPSHOT and ALLOW_SNAPSHOT_ISOLATION database options in the ALTER DATABASE statement. 
+
+When the READ_COMMITTED_SNAPSHOT database option is set ON, the mechanisms used to support the option are activated immediately. When setting the READ_COMMITTED_SNAPSHOT option, only the connection executing the ALTER DATABASE command is allowed in the database. There must be no other open connection in the database until ALTER DATABASE is complete. The database does not have to be in single-user mode.
+
+The following Transact-SQL statement enables READ_COMMITTED_SNAPSHOT:
+
+ Copy Code
+ALTER DATABASE AdventureWorks
+    SET READ_COMMITTED_SNAPSHOT ON;When the ALLOW_SNAPSHOT_ISOLATION database option is set ON, the instance of the Microsoft SQL Server Database Engine does not generate row versions for modified data until all active transactions that have modified data in the database complete. If there are active modification transactions, SQL Server sets the state of the option to PENDING_ON. After all of the modification transactions complete, the state of the option is changed to ON. Users cannot start a snapshot transaction in that database until the option is fully ON. The database passes through a PENDING_OFF state when the database administrator sets the ALLOW_SNAPSHOT_ISOLATION option to OFF.
+
+The following Transact-SQL statement will enable ALLOW_SNAPSHOT_ISOLATION:
+
+ Copy Code
+ALTER DATABASE AdventureWorks
+    SET ALLOW_SNAPSHOT_ISOLATION ON;The following table lists and describes the states of the ALLOW_SNAPSHOT_ISOLATION option. Using ALTER DATABASE with the ALLOW_SNAPSHOT_ISOLATION option does not block users who are currently accessing the database data.
+
+State of snapshot isolation framework for current database  Description  
+OFF
+ The support for snapshot isolation transactions is not activated. No snapshot isolation transactions are allowed.
+ 
+PENDING_ON
+ The support for snapshot isolation transactions is in transition state (from OFF to ON). Open transactions must complete.
+
+No snapshot isolation transactions are allowed.
+ 
+ON
+ The support for snapshot isolation transactions is activated.
+
+Snapshot transactions are allowed.
+ 
+PENDING_OFF
+ The support for snapshot isolation transactions is in transition state (from ON to OFF).
+
+Snapshot transactions started after this time cannot access this database. Update transactions still pay the cost of versioning in this database. Existing snapshot transactions can still access this database without a problem. The state PENDING_OFF does not become OFF until all snapshot transactions that were active when the database snapshot isolation state was ON finish.
+ 
+
+Use the sys.databases catalog view to determine the state of both row versioning database options.
+
+All updates to user tables and some system tables stored in master and msdb generate row versions.
+
+The ALLOW_SNAPSHOT_ISOLATION option is automatically set ON in the master and msdb databases, and cannot be disabled.
+
+Users cannot set the READ_COMMITTED_SNAPSHOT option ON in master, tempdb, or msdb.
+
+
+
+87) Limitations of Transactions Using Row Versioning-based Isolation Levels 
+Consider the following limitations when working with row versioning-based isolation levels:
+
+READ_COMMITTED_SNAPSHOT cannot be enabled in tempdb, msdb, or master.
+
+Global temp tables are stored in tempdb. When accessing global temp tables inside a snapshot transaction, one of the following must happen:
+
+Set the ALLOW_SNAPSHOT_ISOLATION database option ON in tempdb. 
+
+Use an isolation hint to change the isolation level for the statement. 
+
+Snapshot transactions fail when:
+
+A database is made read-only after the snapshot transaction starts, but before the snapshot transaction accesses the database.
+
+If accessing objects from multiple databases, a database state was changed in such a way that database recovery occurred after a snapshot transaction starts, but before the snapshot transaction accesses the database. For example: the database was set to OFFLINE and then to ONLINE, database autoclose and open, or database detach and attach.
+
+Distributed transactions, including queries in distributed partitioned databases, are not supported under snapshot isolation.
+
+SQL Server does not keep multiple versions of system metadata. Data definition language (DDL) statements on tables and other database objects (indexes, views, data types, stored procedures, and common language runtime functions) change metadata. If a DDL statement modifies an object, any concurrent reference to the object under snapshot isolation causes the snapshot transaction to fail. Read-committed transactions do not have this limitation when the READ_COMMITTED_SNAPSHOT database option is ON.
+For example, a database administrator executes the following ALTER INDEX statement.
+
+
+88) Deadlocking is often confused with normal blocking. When a transaction requests a lock on a resource locked by another transaction, the requesting transaction waits until the lock is released. By default, SQL Server transactions do not time out, unless LOCK_TIMEOUT is set. The requesting transaction is blocked, not deadlocked, because the requesting transaction has not done anything to block the transaction owning the lock. Eventually, the owning transaction will complete and release the lock, and then the requesting transaction will be granted the lock and proceed.
+
+Deadlocks are sometimes called a deadly embrace.
+
+Deadlock is a condition that can occur on any system with multiple threads, not just on a relational database management system, and can occur for resources other than locks on database objects. For example, a thread in a multithreaded operating system might acquire one or more resources, such as blocks of memory. If the resource being acquired is currently owned by another thread, the first thread may have to wait for the owning thread to release the target resource. The waiting thread is said to have a dependency on the owning thread for that particular resource. In an instance of the Database Engine, sessions can deadlock when acquiring nondatabase resources, such as memory or threads
+
+
+89) Query Execution plans can be forced also. 
+
+90)SQL Server 2005 introduces the DATE_CORRELATION_OPTIMIZATION database SET option. This option improves the performance of queries that perform an equi-join between two tables whose datetime columns are correlated, and which specify a date restriction in the query predicate. 
+
+90) create table t2 ( ch int constraint check_const check (ch between 0 and 9))
+
+--To find the count of the table
+SELECT indid,rows FROM sysindexes WHERE id = OBJECT_ID('emp1') AND indid < 2
+

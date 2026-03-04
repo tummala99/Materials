@@ -1,0 +1,5 @@
+How to do troubleshooting in Ssrs report if report is taking much time at execution time:
+
+Check in catalog table in report server where it is taking more time I.e rendering time ,processing time or your code is taking time if code is taking time than optimize it if processing time is more than check your expressions written in the report else some time due to high load in report server the reports used to take time
+
+
